@@ -28,6 +28,7 @@ export function createGrass(scene, reduceMotion) {
   let terrain = null;
   let pixelRatio = 1;
   let frontBand = null;
+  let lastPaintedArea = null;
 
   function rebuild() {
     width = scene.clientWidth;
@@ -65,7 +66,25 @@ export function createGrass(scene, reduceMotion) {
     colors.drawImage(texture, (width - photoWidth) / 14, 0, photoWidth / 7, photoHeight / 7);
     const { data } = colors.getImageData(0, 0, sample.width, sample.height);
     terrain = data;
-    radius = Math.max(70, Math.min(127, width * 0.108));
+    const horizon = [];
+    const points = 80;
+    for (let point = 0; point <= points; point++) {
+      const column = Math.round(point / points * (sample.width - 1));
+      let edge = Math.floor(sample.height * 0.24);
+      let consecutive = 0;
+      for (let row = 0; row < sample.height * 0.48; row++) {
+        const offset = (row * sample.width + column) * 4;
+        const greenPixel = data[offset + 1] > data[offset + 2] * 1.13 && data[offset + 1] >= data[offset] * 0.94;
+        consecutive = greenPixel ? consecutive + 1 : 0;
+        if (consecutive === 3) {
+          edge = row - 2;
+          break;
+        }
+      }
+      horizon.push(`${(point / points * 100).toFixed(2)}% ${(edge / sample.height * 100).toFixed(2)}%`);
+    }
+    scene.style.setProperty("--meadow-land", `polygon(${horizon.join(", ")}, 100% 100%, 0 100%)`);
+    radius = Math.max(79, Math.min(148, width * 0.121));
     blades = [];
     let seed = 24814;
     function random() {
@@ -73,21 +92,26 @@ export function createGrass(scene, reduceMotion) {
       return seed / 4294967296;
     }
 
-    const count = Math.min(5800, Math.round(width * height / 365));
-    for (let index = 0; index < count; index++) {
+    const fieldCount = Math.min(5800, Math.round(width * height / 365));
+    const heroCount = Math.min(3650, Math.round(width * heroHeight / 270));
+    for (let index = 0; index < fieldCount + heroCount; index++) {
+      const opening = index >= fieldCount;
       const x = random() * width;
-      const y = random() * height;
+      const y = opening ? skyHeight + random() * (heroHeight - skyHeight) : random() * height;
       const offset = (Math.floor(y / 7) * sample.width + Math.floor(x / 7)) * 4;
-      const r = data[offset];
-      const g = data[offset + 1];
-      const b = data[offset + 2];
-      if (g < b * 1.19 || g < r * 0.95 || g - b < 22) continue;
+      const sourceR = data[offset];
+      const sourceG = data[offset + 1];
+      const sourceB = data[offset + 2];
+      if (sourceG < sourceB * 1.19 || sourceG < sourceR * 0.95 || sourceG - sourceB < 22) continue;
+      const r = sourceR * 0.44;
+      const g = sourceG * 0.61;
+      const b = sourceB * 0.55;
       const depth = Math.max(0, Math.min(1, (y - skyHeight) / Math.max(1, heroHeight - skyHeight)));
       const tuftSize = 9 + depth ** 1.31 * 43;
       const spread = 2 + depth * 6;
-      const light = 0.79 + random() * 0.38;
+      const light = 0.77 + random() * 0.43;
       const green = Math.min(255, Math.round(g * light + 7));
-      const flower = y < heroHeight + 160 && random() < 0.038;
+      const flower = !opening && y < heroHeight + 160 && random() < 0.038;
       for (let leaf = -1; leaf <= 1; leaf++) {
         blades.push({
           x: x + leaf * spread * 0.65,
@@ -97,7 +121,7 @@ export function createGrass(scene, reduceMotion) {
           lean: leaf * (0.44 + random() * 0.29) + (random() - 0.5) * 0.39,
           shade: `rgb(${Math.round(r * light)},${green},${Math.round(b * light * 0.8)})`,
           highlight: `rgb(${Math.min(255,Math.round(r * light + 29))},${Math.min(255,green + 28)},${Math.min(255,Math.round(b * light + 17))})`,
-          flexibility: 0.64 + random() * 0.45,
+          flexibility: 0.70 + random() * 0.48,
           flower: flower && leaf === 0 ? petalColors[Math.floor(random() * petalColors.length)] : null,
           flowerSize: 1.25 + depth * 3.3 * (0.7 + random() * 0.55),
           bend: 0, velocity: 0,
@@ -105,6 +129,7 @@ export function createGrass(scene, reduceMotion) {
       }
     }
     blades.sort((a, b) => a.y - b.y);
+    lastPaintedArea = null;
     paint();
   }
 
@@ -115,8 +140,17 @@ export function createGrass(scene, reduceMotion) {
     context.rect(left, top, right - left, bottom - top);
     context.clip();
     context.clearRect(left, top, right - left, bottom - top);
-    for (const { x, y, length, wide, lean, shade, highlight, bend, flower, flowerSize } of blades) {
-      if (y + 8 < top || y - length - 10 > bottom || x + length * 4 < left || x - length * 4 > right) continue;
+    let first = 0;
+    let end = blades.length;
+    while (first < end) {
+      const center = (first + end) >>> 1;
+      if (blades[center].y < top - 8) first = center + 1;
+      else end = center;
+    }
+    for (let index = first; index < blades.length; index++) {
+      const { x, y, length, wide, lean, shade, highlight, bend, flower, flowerSize } = blades[index];
+      if (y > bottom + 76) break;
+      if (y - length - 10 > bottom || x + length * 2.4 < left || x - length * 2.4 > right) continue;
       const curve = lean + bend;
       const tipX = x + length * curve;
       const tipY = y - length / (1 + Math.abs(lean) * 0.32 + Math.abs(bend) * 0.29);
@@ -190,7 +224,8 @@ export function createGrass(scene, reduceMotion) {
       pointer = null;
       brush = null;
       ripples.length = 0;
-      paint();
+      if (lastPaintedArea) paint(lastPaintedArea);
+      lastPaintedArea = null;
       return;
     }
     let moving = false;
@@ -224,6 +259,8 @@ export function createGrass(scene, reduceMotion) {
         const age = (time - ripple.time) / 570;
         const dx = blade.x - ripple.x;
         const dy = (blade.y - ripple.y) * 1.28;
+        const reach = radius * (age * 1.34 + 0.52);
+        if (Math.abs(dx) > reach || Math.abs(dy) > reach) continue;
         const distance = Math.hypot(dx, dy);
         const wave = Math.max(0, 1 - Math.abs(distance - age * radius * 1.34) / (radius * 0.52));
         const outward = Math.min(1, Math.max(-1, dx / 38));
@@ -231,8 +268,8 @@ export function createGrass(scene, reduceMotion) {
       }
       target = Math.min(1.13, Math.max(-1.13, target));
       if (!target && !blade.bend && !blade.velocity) continue;
-      area.left = Math.min(area.left, Math.floor(blade.x - blade.length * 4 - 8));
-      area.right = Math.max(area.right, Math.ceil(blade.x + blade.length * 4 + 8));
+      area.left = Math.min(area.left, Math.floor(blade.x - blade.length * 2.4 - 8));
+      area.right = Math.max(area.right, Math.ceil(blade.x + blade.length * 2.4 + 8));
       area.top = Math.min(area.top, Math.floor(blade.y - blade.length - 10));
       area.bottom = Math.max(area.bottom, Math.ceil(blade.y + 10));
       if (!target && Math.abs(blade.bend) < 0.009 && Math.abs(blade.velocity) < 0.009) {
@@ -243,8 +280,10 @@ export function createGrass(scene, reduceMotion) {
       blade.bend += blade.velocity * delta;
       moving = true;
     }
-    if (moving && area.right > area.left) paint(area);
-    else if (area.right > area.left) paint();
+    if (area.right > area.left) {
+      paint(area);
+      lastPaintedArea = moving ? area : null;
+    }
     if (moving || ripples.length || brush) frame = requestAnimationFrame(tick);
   }
 

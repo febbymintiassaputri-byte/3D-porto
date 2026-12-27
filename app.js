@@ -1,4 +1,5 @@
 import { createGrass } from "./grass.js";
+import { mountProfileStickers } from "./profile-stickers.js";
 
 const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 const gummyGlyphs = {
@@ -126,6 +127,12 @@ function createTitle(scene) {
         layer.setAttribute("aria-hidden", "true");
         letter.append(layer);
       }
+      if (scene.classList.contains("hero") || scene.classList.contains("contact")) {
+        const back = letter.lastElementChild.cloneNode(true);
+        back.className = "letter-layer letter-back";
+        back.style.setProperty("--depth", 14);
+        letter.append(back);
+      }
       const fontGlyph = document.createElement("span");
       fontGlyph.className = "letter-font";
       fontGlyph.textContent = character;
@@ -133,6 +140,16 @@ function createTitle(scene) {
       letter.append(fontGlyph);
 
       let animation;
+      if (scene.classList.contains("contact")) {
+        letter.addEventListener("pointerenter", (event) => {
+          if (event.pointerType !== "mouse" || reduceMotion.matches || animation?.playState === "running") return;
+          animation = letter.animate([
+            { transform: "perspective(650px) rotateY(0deg)" },
+            { transform: "perspective(650px) rotateY(180deg)", offset: 0.49 },
+            { transform: "perspective(650px) rotateY(360deg)" },
+          ], { duration: 910, easing: "ease-in-out" });
+        });
+      }
       letter.addEventListener("click", () => {
         if (reduceMotion.matches) return;
         animation?.cancel();
@@ -217,59 +234,7 @@ for (const [index, tab] of tabs.entries()) {
   });
 }
 
-const playfield = document.querySelector(".sticker-playfield");
-for (const sticker of playfield.querySelectorAll(".sticker")) {
-  const origin = { x: Number(sticker.dataset.x), y: Number(sticker.dataset.y) };
-  const position = { ...origin };
-  let drag = null;
-  let dragged = false;
-  function place(x, y) {
-    const padX = sticker.offsetWidth / playfield.clientWidth / 2;
-    const padY = sticker.offsetHeight / playfield.clientHeight / 2;
-    position.x = Math.min(1 - padX, Math.max(padX, x));
-    position.y = Math.min(1 - padY, Math.max(padY, y));
-    sticker.style.left = `${position.x * 100}%`;
-    sticker.style.top = `${position.y * 100}%`;
-  }
-  place(origin.x, origin.y);
-  new ResizeObserver(() => place(position.x, position.y)).observe(playfield);
-  sticker.addEventListener("pointerdown", (event) => {
-    if (event.button !== 0) return;
-    const center = sticker.getBoundingClientRect();
-    drag = { id: event.pointerId, x: event.clientX, y: event.clientY, offsetX: event.clientX - center.left - center.width / 2, offsetY: event.clientY - center.top - center.height / 2 };
-    dragged = false;
-    sticker.classList.add("is-peeling");
-    sticker.setPointerCapture(event.pointerId);
-  });
-  sticker.addEventListener("pointermove", (event) => {
-    if (!drag || drag.id !== event.pointerId) return;
-    if (!dragged && Math.hypot(event.clientX - drag.x, event.clientY - drag.y) < 5) return;
-    dragged = true;
-    sticker.classList.add("is-dragging");
-    const bounds = playfield.getBoundingClientRect();
-    place((event.clientX - bounds.left - drag.offsetX) / bounds.width, (event.clientY - bounds.top - drag.offsetY) / bounds.height);
-  });
-  sticker.addEventListener("lostpointercapture", () => {
-    drag = null;
-    sticker.classList.remove("is-dragging", "is-peeling");
-  });
-  sticker.addEventListener("click", (event) => {
-    if (dragged && event.detail) { dragged = false; return; }
-    if (reduceMotion.matches) return;
-    sticker.querySelector("span").animate([
-      { transform: "scale(1) rotate(0)" },
-      { transform: "translateY(-16px) scale(1.16) rotate(-18deg)", offset: 0.42 },
-      { transform: "scale(1) rotate(0)" },
-    ], { duration: 440, easing: "ease-out" });
-  });
-  sticker.addEventListener("keydown", (event) => {
-    const directions = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
-    if (!Object.hasOwn(directions, event.key)) return;
-    event.preventDefault();
-    const [dx, dy] = directions[event.key];
-    place(position.x + dx * 10 / playfield.clientWidth, position.y + dy * 10 / playfield.clientHeight);
-  });
-}
+mountProfileStickers(reduceMotion);
 
 const ticker = document.querySelector(".ticker");
 const tickerControl = ticker.querySelector(".ticker-control");
@@ -286,39 +251,83 @@ const photoFile = document.querySelector("#profile-photo-file");
 const photoStatus = document.querySelector("#profile-photo-status");
 const photoStorageKey = "febby-portfolio-photo";
 const profileCard = document.querySelector("#profile-card");
+const cardStage = profileCard.parentElement;
+const flowerDivider = document.querySelector(".flower-divider");
 const flipCard = document.querySelector("#flip-card");
 const frontFace = profileCard.querySelector(".id-side-front");
 const backFace = profileCard.querySelector(".id-side-back");
 let cardDrag = null;
 let cardMoved = false;
-let cardSwing;
+let cardSwing = 0;
+let cordRest = 100;
+let cardX = 0;
+let cardY = 0;
+let cardGoalX = 0;
+let cardGoalY = 0;
+let lastCardFrame = 0;
+let cardRelease = null;
 const charm = profileCard.querySelector(".badge-charm");
 
-function settleCard() {
-  const tilt = Number.parseFloat(profileCard.style.getPropertyValue("--card-sway")) || 0;
-  profileCard.style.removeProperty("--card-sway");
-  charm.style.removeProperty("--charm-sway");
-  if (!tilt || reduceMotion.matches) return;
-  cardSwing?.cancel();
-  cardSwing = profileCard.animate([
-    { rotate: `${tilt}deg` },
-    { rotate: `${tilt * -0.62}deg`, offset: 0.3 },
-    { rotate: `${tilt * 0.34}deg`, offset: 0.55 },
-    { rotate: `${tilt * -0.15}deg`, offset: 0.76 },
-    { rotate: `${tilt * 0.06}deg`, offset: 0.89 },
-    { rotate: "0deg" },
-  ], { duration: 890, easing: "ease-in-out" });
-  charm.animate([
-    { rotate: `${tilt * -1.5}deg` },
-    { rotate: `${tilt * 0.8}deg`, offset: 0.45 },
-    { rotate: "0deg" },
-  ], { duration: 560, easing: "ease-out" });
+function positionHangingCard(x, y) {
+  cardX = x;
+  cardY = y;
+  const length = Math.hypot(x, cordRest + y);
+  const angle = -Math.atan2(x, cordRest + y) * 180 / Math.PI;
+  cardStage.style.setProperty("--cord-length", `${length}px`);
+  cardStage.style.setProperty("--cord-angle", `${angle}deg`);
+  cardStage.style.setProperty("--cord-width", `${Math.max(5.5, 13 - Math.max(0, length - cordRest) / 20)}px`);
+  profileCard.style.setProperty("--card-x", `${x}px`);
+  profileCard.style.setProperty("--card-y", `${y}px`);
+  profileCard.style.setProperty("--card-sway", `${angle * 0.47}deg`);
+  charm.style.setProperty("--charm-sway", `${angle * -0.54 - 12}deg`);
 }
 
-function tiltCard(angle) {
-  if (reduceMotion.matches) return;
-  profileCard.style.setProperty("--card-sway", `${angle}deg`);
-  charm.style.setProperty("--charm-sway", `${angle * -1.5}deg`);
+function setCordAnchor() {
+  const band = flowerDivider.getBoundingClientRect();
+  const slot = cardStage.getBoundingClientRect();
+  cordRest = matchMedia("(max-width: 760px)").matches
+    ? 70
+    : Math.max(82, slot.top - (band.top + band.height * 0.55));
+  cardStage.style.setProperty("--cord-rest", `${cordRest}px`);
+  positionHangingCard(cardX, cardY);
+}
+
+function animateCard(time) {
+  cardSwing = 0;
+  const elapsed = Math.max(0, time - lastCardFrame);
+  lastCardFrame = time;
+  if (cardDrag) {
+    const follow = 1 - Math.exp(-elapsed / 43);
+    const dx = (cardGoalX - cardX) * follow;
+    const dy = (cardGoalY - cardY) * follow;
+    positionHangingCard(cardX + dx, cardY + dy);
+    if (Math.abs(cardGoalX - cardX) + Math.abs(cardGoalY - cardY) < 0.35) return;
+  } else if (cardRelease) {
+    const seconds = Math.max(0, (time - cardRelease.started) / 1000);
+    if (seconds >= 2.65) {
+      positionHangingCard(0, 0);
+      cardRelease = null;
+      return;
+    }
+    const fade = Math.exp(-1.85 * seconds) * Math.min(1, (2.65 - seconds) * 2.5);
+    const x = cardRelease.x * Math.cos(seconds * 5.9) * fade;
+    const y = cardRelease.y * Math.cos(seconds * 5.55) * fade;
+    positionHangingCard(x, Math.max(-cordRest * 0.36, y));
+  } else return;
+  cardSwing = requestAnimationFrame(animateCard);
+}
+
+function requestCardFrame() {
+  if (!cardSwing) {
+    lastCardFrame = performance.now();
+    cardSwing = requestAnimationFrame(animateCard);
+  }
+}
+
+function settleCard() {
+  if (reduceMotion.matches) { positionHangingCard(0, 0); return; }
+  cardRelease = { x: cardX, y: cardY, started: performance.now() };
+  requestCardFrame();
 }
 
 function turnCard() {
@@ -330,17 +339,23 @@ function turnCard() {
 }
 
 flipCard.addEventListener("click", turnCard);
+const cardLayout = new ResizeObserver(setCordAnchor);
+cardLayout.observe(profileCard.closest(".about-layout"));
+cardLayout.observe(flowerDivider);
+window.addEventListener("resize", setCordAnchor);
 flipCard.addEventListener("keydown", (event) => {
-  if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+  if (!["ArrowLeft", "ArrowRight", "ArrowDown"].includes(event.key)) return;
   event.preventDefault();
-  tiltCard(event.key === "ArrowLeft" ? 12 : -12);
+  positionHangingCard(event.key === "ArrowLeft" ? -38 : event.key === "ArrowRight" ? 38 : 0, event.key === "ArrowDown" ? 58 : 12);
   settleCard();
 });
 profileCard.addEventListener("pointerdown", (event) => {
   if (event.button !== 0 || event.target.closest("button, input") || cardDrag) return;
-  cardSwing?.cancel();
+  cancelAnimationFrame(cardSwing);
+  cardSwing = 0;
+  cardRelease = null;
   cardMoved = false;
-  cardDrag = { id: event.pointerId, x: event.clientX, y: event.clientY };
+  cardDrag = { id: event.pointerId, x: event.clientX, y: event.clientY, offsetX: cardX, offsetY: cardY };
   profileCard.setPointerCapture(event.pointerId);
 });
 profileCard.addEventListener("pointermove", (event) => {
@@ -350,8 +365,11 @@ profileCard.addEventListener("pointermove", (event) => {
   if (!cardMoved && Math.hypot(dx, dy) < 5) return;
   cardMoved = true;
   profileCard.classList.add("is-dragging");
-  const angle = -Math.atan2(dx, Math.max(130, profileCard.offsetHeight * 0.76)) * 180 / Math.PI;
-  tiltCard(Math.max(-21, Math.min(21, angle)));
+  const stretch = Math.max(0, cardDrag.offsetY + dy);
+  cardGoalX = 114 * Math.tanh((cardDrag.offsetX + dx) / 112);
+  cardGoalY = 207 * Math.tanh(stretch / 174);
+  if (reduceMotion.matches) positionHangingCard(cardGoalX, cardGoalY);
+  else requestCardFrame();
 });
 profileCard.addEventListener("lostpointercapture", () => {
   cardDrag = null;
@@ -413,14 +431,78 @@ photoFile.addEventListener("change", async () => {
   }
 });
 
-const filters = [...document.querySelectorAll("[data-filter]")];
-const cards = [...document.querySelectorAll("[data-category]")];
-for (const filter of filters) {
-  filter.addEventListener("click", () => {
-    filters.forEach((button) => button.setAttribute("aria-pressed", String(filter === button)));
-    for (const card of cards) {
-      card.hidden = filter.dataset.filter !== "semua" && filter.dataset.filter !== card.dataset.category;
+const projectCards = [...document.querySelectorAll(".project-card")];
+const previewHandlers = new Map();
+const previewObserver = new IntersectionObserver((entries) => {
+  for (const entry of entries) {
+    if (!entry.isIntersecting) previewHandlers.get(entry.target)?.();
+  }
+});
+
+for (const card of projectCards) {
+  const video = card.querySelector("[data-preview]");
+  const toggle = card.querySelector(".preview-toggle");
+  const title = card.querySelector(".project-title").textContent;
+  let manual = false;
+  let requested = false;
+  let hoverPaused = false;
+  let hovering = false;
+
+  function pausePreview() {
+    requested = false;
+    video.pause();
+  }
+
+  function startPreview() {
+    for (const [other, pause] of previewHandlers) {
+      if (other !== card) pause();
     }
+    if (!video.src) video.src = video.dataset.preview;
+    requested = true;
+    video.play().catch(() => {
+      requested = false;
+      manual = false;
+    });
+  }
+
+  previewHandlers.set(card, () => {
+    manual = false;
+    pausePreview();
+  });
+  previewObserver.observe(card);
+  video.addEventListener("playing", () => {
+    toggle.setAttribute("aria-pressed", "true");
+    toggle.setAttribute("aria-label", `Jeda preview ${title}`);
+    toggle.firstElementChild.textContent = "Ⅱ";
+  });
+  video.addEventListener("pause", () => {
+    toggle.setAttribute("aria-pressed", "false");
+    toggle.setAttribute("aria-label", `Putar preview ${title}`);
+    toggle.firstElementChild.textContent = "▶";
+  });
+  card.addEventListener("pointerenter", (event) => {
+    if (event.pointerType !== "mouse") return;
+    hovering = true;
+    if (!reduceMotion.matches && !hoverPaused) startPreview();
+  });
+  card.addEventListener("pointerleave", () => {
+    hovering = false;
+    hoverPaused = false;
+    if (!manual) pausePreview();
+  });
+  toggle.addEventListener("click", () => {
+    if (requested) {
+      manual = false;
+      hoverPaused = hovering;
+      pausePreview();
+    } else {
+      manual = true;
+      startPreview();
+    }
+  });
+  card.querySelector(".project-open").addEventListener("click", () => {
+    manual = false;
+    pausePreview();
   });
 }
 

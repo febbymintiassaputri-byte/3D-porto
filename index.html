@@ -29,12 +29,15 @@
     </section>
 
     <section class="about" id="tentang" aria-label="Tentang Febby">
+      <div class="flower-divider" aria-hidden="true"></div>
+      <div class="profile-edge-stickers" aria-hidden="true"></div>
       <div class="picnic-ornaments" aria-hidden="true">
         <span class="picnic-sprite sprite-strawberry picnic-fruit"></span>
         <span class="picnic-sprite sprite-cupcake picnic-cake"></span>
         <span class="picnic-sprite sprite-biscuits picnic-cookies"></span>
       </div>
       <div class="wrap about-layout">
+        <div class="scrapbook-papers" aria-hidden="true"><span></span><span></span><span></span></div>
         <div class="about-content">
           <div class="profile-tabs" role="tablist" aria-label="Tentang Febby">
             <button type="button" role="tab" id="tab-profil" aria-controls="panel-profil" aria-selected="true">Profil</button>
@@ -59,24 +62,19 @@
             <h3>Desain dan pengembangan</h3>
             <ul class="skills" aria-label="Keahlian"><li>HTML &amp; CSS</li><li>JavaScript</li><li>Astro</li><li>Desain responsif</li><li>Motion</li></ul>
           </div>
-          <div class="scrapbook-trim" aria-hidden="true">
-            <span class="trim-doodle">✿</span>
-            <span class="trim-sticker trim-duck"></span>
-            <span class="trim-sticker trim-cloud"></span>
-            <span class="trim-sticker trim-star"></span>
-            <span class="trim-doodle">♡</span>
-          </div>
+          <div class="scrapbook-trim" aria-hidden="true"></div>
         </div>
         <div class="scrapbook">
           <div class="profile-personal">
           <div class="id-stage">
             <span class="badge-hook" aria-hidden="true"></span>
+            <span class="badge-lanyard" aria-hidden="true"></span>
             <div class="profile-card" aria-label="Kartu profil Febby" id="profile-card">
-              <span class="badge-lanyard" aria-hidden="true"></span>
               <span class="badge-charm" aria-hidden="true"></span>
               <div class="id-card-inner">
                 <div class="id-side id-side-front">
                   <span class="profile-card-slot" aria-hidden="true"></span>
+                  <div class="holder-details" aria-hidden="true"><span>✿</span><span>♡</span><span>✦</span></div>
                   <div class="profile-portrait">
                     <img id="profile-photo" alt="Foto Febby" hidden>
                     <span class="profile-initial" aria-hidden="true">F</span>
@@ -98,17 +96,11 @@
             </div>
           </div>
           <div class="id-controls">
-            <button type="button" id="flip-card" aria-controls="profile-card" aria-pressed="false" aria-keyshortcuts="ArrowLeft ArrowRight">Balik kartu</button>
+            <button type="button" id="flip-card" aria-controls="profile-card" aria-pressed="false" aria-keyshortcuts="ArrowLeft ArrowRight ArrowDown">Balik kartu</button>
           </div>
           <div class="sticker-kit" role="group" aria-label="Stiker profil" aria-describedby="sticker-help">
             <p id="sticker-help">Tahan sudut dan geser stiker</p>
-            <div class="sticker-playfield">
-              <button type="button" class="sticker" aria-label="Stiker kepala kucing" data-icon="cat" data-x="0.2" data-y="0.25"><span aria-hidden="true"></span></button>
-              <button type="button" class="sticker" aria-label="Stiker kepala bebek" data-icon="duck" data-x="0.5" data-y="0.23"><span aria-hidden="true"></span></button>
-              <button type="button" class="sticker" aria-label="Stiker awan" data-icon="cloud" data-x="0.82" data-y="0.27"><span aria-hidden="true"></span></button>
-              <button type="button" class="sticker" aria-label="Stiker bintang" data-icon="star" data-x="0.35" data-y="0.72"><span aria-hidden="true"></span></button>
-              <button type="button" class="sticker" aria-label="Stiker stroberi" data-icon="strawberry" data-x="0.68" data-y="0.74"><span aria-hidden="true"></span></button>
-            </div>
+            <div class="sticker-playfield"></div>
           </div>
           </div>
           <div class="instant-camera">
@@ -141,51 +133,42 @@
 
     <section class="projects" id="proyek" aria-labelledby="projects-title">
       <div class="wrap">
-        <div class="projects-heading">
-          <h2 id="projects-title">Proyek pilihan<span>.</span></h2>
-          <div class="filters" role="group" aria-label="Filter proyek">
-            <button type="button" data-filter="semua" aria-pressed="true">Semua</button>
-            <button type="button" data-filter="aesthetic" aria-pressed="false">Aesthetic</button>
-            <button type="button" data-filter="professional" aria-pressed="false">Professional</button>
-          </div>
-        </div>
+        <h2 id="projects-title">Proyek</h2>
         <div class="project-grid">
-          <article class="project-card" data-category="aesthetic">
+          <article class="project-card">
             <button type="button" class="project-open" data-project="luna">
-              <span class="project-image project-luna"><img src="./assets/project-luna.webp" alt="" loading="lazy"></span>
+              <span class="project-image project-luna"><video muted loop playsinline preload="none" poster="./assets/project-luna.webp" data-preview="./assets/preview-luna.mp4" aria-hidden="true"></video></span>
               <span class="project-meta"><span><span class="project-title">Luna Adira</span><span class="project-type">Software engineering &amp; creative technology</span></span><span class="project-arrow" aria-hidden="true">↗</span></span>
             </button>
+            <button type="button" class="preview-toggle" aria-label="Putar preview Luna Adira" aria-pressed="false"><span aria-hidden="true">▶</span></button>
           </article>
-          <article class="project-card" data-category="aesthetic">
+          <article class="project-card">
             <button type="button" class="project-open" data-project="zea">
-              <span class="project-image project-zea"><img src="./assets/project-zea.webp" alt="" loading="lazy"></span>
+              <span class="project-image project-zea"><video muted loop playsinline preload="none" poster="./assets/project-zea.webp" data-preview="./assets/preview-zea.mp4" aria-hidden="true"></video></span>
               <span class="project-meta"><span><span class="project-title">Zea Adisty</span><span class="project-type">Desain grafis</span></span><span class="project-arrow" aria-hidden="true">↗</span></span>
             </button>
+            <button type="button" class="preview-toggle" aria-label="Putar preview Zea Adisty" aria-pressed="false"><span aria-hidden="true">▶</span></button>
           </article>
-          <article class="project-card" data-category="professional">
+          <article class="project-card">
             <button type="button" class="project-open" data-project="nara">
-              <span class="project-image project-nara"><img src="./assets/project-nara.webp" alt="" loading="lazy"></span>
+              <span class="project-image project-nara"><video muted loop playsinline preload="none" poster="./assets/project-nara.webp" data-preview="./assets/preview-nara.mp4" aria-hidden="true"></video></span>
               <span class="project-meta"><span><span class="project-title">Nara Pradipta</span><span class="project-type">Arsitektur &amp; CAD</span></span><span class="project-arrow" aria-hidden="true">↗</span></span>
             </button>
+            <button type="button" class="preview-toggle" aria-label="Putar preview Nara Pradipta" aria-pressed="false"><span aria-hidden="true">▶</span></button>
           </article>
-          <article class="project-card" data-category="professional">
+          <article class="project-card">
             <button type="button" class="project-open" data-project="adam">
-              <span class="project-image project-adam"><img src="./assets/project-adam.webp" alt="" loading="lazy"></span>
+              <span class="project-image project-adam"><video muted loop playsinline preload="none" poster="./assets/project-adam.webp" data-preview="./assets/preview-adam.mp4" aria-hidden="true"></video></span>
               <span class="project-meta"><span><span class="project-title">Adam Julian</span><span class="project-type">AI engineering</span></span><span class="project-arrow" aria-hidden="true">↗</span></span>
             </button>
+            <button type="button" class="preview-toggle" aria-label="Putar preview Adam Julian" aria-pressed="false"><span aria-hidden="true">▶</span></button>
           </article>
         </div>
       </div>
     </section>
 
     <footer class="contact landscape" id="kontak" aria-labelledby="contact-title">
-      <div class="contact-ornaments" aria-hidden="true">
-        <span class="picnic-sprite sprite-biscuits contact-biscuits"></span>
-        <span class="picnic-sprite sprite-candy contact-candy"></span>
-        <span class="picnic-sprite sprite-camera contact-camera"></span>
-        <span class="picnic-sprite sprite-glasses contact-glasses"></span>
-        <span class="picnic-sprite sprite-strawberry contact-fruit"></span>
-      </div>
+      <div class="contact-ornaments" role="group" aria-label="Stiker terima kasih yang bisa dikupas dan digeser"></div>
       <div class="contact-inner">
         <h2 id="contact-title" aria-label="terima kasih"><span class="gummy-title" data-gummy>terima kasih</span></h2>
         <p class="sweet-message"><span>Yuk, bikin sesuatu</span> <span>yang manis</span> <span>bareng!</span></p>
