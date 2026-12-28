@@ -16,7 +16,7 @@ const assets = new Map([
     const file = `assets/preview-${name}.mp4`;
     return [`/${file}`, [file, "video/mp4"]];
   }),
-  ...["garden-hills", "pink-camera", "gummy-stickers", "picnic-stickers", "thanks-grass", "architecture", "after-signal", "reality-club", "project-luna", "project-zea", "project-nara", "project-adam"].map((name) => {
+  ...["garden-hills", "pink-camera", "gummy-stickers", "picnic-stickers", "thanks-grass", "architecture", "after-signal", "reality-club", "profile-photo", "project-luna", "project-zea", "project-nara", "project-adam"].map((name) => {
     const file = `assets/${name}.webp`;
     return [`/${file}`, [file, "image/webp"]];
   }),
@@ -76,7 +76,11 @@ createServer(async (request, response) => {
     }
     response.writeHead(200, { "Content-Type": type, "Content-Length": data.length, "Cache-Control": "no-cache" });
     response.end(request.method === "HEAD" ? undefined : data);
-  } catch {
+  } catch (error) {
+    if (pathname === "/assets/profile-photo.webp" && error.code === "ENOENT") {
+      response.writeHead(204, { "Cache-Control": "no-store" }).end();
+      return;
+    }
     response.writeHead(500).end();
   }
 }).listen(port, "127.0.0.1", () => console.log(`Portofolio berjalan di http://127.0.0.1:${port}`));

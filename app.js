@@ -246,10 +246,6 @@ tickerControl.addEventListener("click", () => {
 
 const profilePhoto = document.querySelector("#profile-photo");
 const profileInitial = document.querySelector(".profile-initial");
-const photoTrigger = document.querySelector("#profile-photo-trigger");
-const photoFile = document.querySelector("#profile-photo-file");
-const photoStatus = document.querySelector("#profile-photo-status");
-const photoStorageKey = "febby-portfolio-photo";
 const profileCard = document.querySelector("#profile-card");
 const cardStage = profileCard.parentElement;
 const flowerDivider = document.querySelector(".flower-divider");
@@ -381,55 +377,24 @@ profileCard.addEventListener("click", (event) => {
   turnCard();
 });
 
-function displayProfilePhoto(source) {
-  profilePhoto.src = source;
+profilePhoto.addEventListener("load", () => {
   profilePhoto.hidden = false;
   profileInitial.hidden = true;
-  photoTrigger.textContent = "Ganti foto";
-}
-
-try {
-  const savedPhoto = localStorage.getItem(photoStorageKey);
-  if (savedPhoto) displayProfilePhoto(savedPhoto);
-} catch {
-  // The photo picker still works for the current visit.
-}
-
-photoTrigger.addEventListener("click", () => photoFile.click());
-photoFile.addEventListener("change", async () => {
-  const [file] = photoFile.files;
-  if (!file) return;
-  photoTrigger.disabled = true;
-  const url = URL.createObjectURL(file);
-  try {
-    const image = new Image();
-    image.src = url;
-    await image.decode();
-    const size = Math.min(image.naturalWidth, image.naturalHeight);
-    const outputSize = Math.min(size, 680);
-    const canvas = document.createElement("canvas");
-    canvas.width = outputSize;
-    canvas.height = outputSize;
-    canvas.getContext("2d").drawImage(
-      image, (image.naturalWidth - size) / 2, (image.naturalHeight - size) * 0.35,
-      size, size, 0, 0, outputSize, outputSize,
-    );
-    const source = canvas.toDataURL("image/webp", 0.86);
-    displayProfilePhoto(source);
-    try {
-      localStorage.setItem(photoStorageKey, source);
-      photoStatus.textContent = "Tersimpan di browser ini.";
-    } catch {
-      photoStatus.textContent = "Foto tampil selama halaman ini dibuka.";
-    }
-  } catch {
-    photoStatus.textContent = "Foto tidak bisa dibuka. Coba file JPG, PNG, atau WebP.";
-  } finally {
-    URL.revokeObjectURL(url);
-    photoFile.value = "";
-    photoTrigger.disabled = false;
-  }
 });
+profilePhoto.addEventListener("error", () => {
+  profilePhoto.hidden = true;
+  profileInitial.hidden = false;
+});
+profilePhoto.addEventListener("error", () => {
+  // Keep previously chosen portraits visible until the shared asset is available.
+  try {
+    const savedPhoto = localStorage.getItem("febby-portfolio-photo");
+    if (savedPhoto?.startsWith("data:image/webp;base64,")) profilePhoto.src = savedPhoto;
+  } catch {
+    // Storage may be unavailable in the current browser.
+  }
+}, { once: true });
+profilePhoto.src = new URL("./assets/profile-photo.webp", import.meta.url);
 
 const projectCards = [...document.querySelectorAll(".project-card")];
 const previewHandlers = new Map();
